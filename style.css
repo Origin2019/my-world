@@ -352,12 +352,11 @@ header h1 {
 }
 
 .right-panel {
-    flex: 1;
+    flex: 0 0 400px;
     display: flex;
     flex-direction: column;
     min-width: 0;
     padding: 12px;
-    max-width: 50%;
 }
 
 .schedule-header {
