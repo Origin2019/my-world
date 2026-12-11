@@ -4,7 +4,6 @@
 var dataVersion = localStorage.getItem('data_version');
 if (dataVersion !== '3') {
     // 网页版首次运行：不加载本机的 data.json（那是个人隐私数据，不会上传到公网）。
-    // 需要预置课程表等初始内容时，直接改下面的 defaultCourses。
     localStorage.setItem('data_version', '3');
 }
 
@@ -51,666 +50,56 @@ let resources = JSON.parse(localStorage.getItem('resources')) || [];
 // 每日一题功能已移除：清理本机遗留的题目数据（下次同步时也会从云端移除）
 localStorage.removeItem('dailyQuestions');
 
-var savedCourses = localStorage.getItem('courses');
-var defaultCourses = [
-    { id: 1, week: '1-20', day: '3', startSlot: 1, endSlot: 3, name: '编译原理' },
-    { id: 2, week: '1-20', day: '4', startSlot: 1, endSlot: 3, name: '需求与商业模式创新' },
-    { id: 3, week: '1-20', day: '0', startSlot: 4, endSlot: 6, name: '移动互联网应用开发' },
-    { id: 4, week: '1-20', day: '3', startSlot: 4, endSlot: 6, name: '机器学习' },
-    { id: 5, week: '1-20', day: '4', startSlot: 4, endSlot: 6, name: '大模型系统与工程' },
-    { id: 6, week: '1-20', day: '0', startSlot: 8, endSlot: 9, name: '形势与政策' }
+// 课表/日程已替换为固定的「今日安排」时间表（不再支持编辑课程/日程）；清理旧数据
+localStorage.removeItem('courses');
+localStorage.removeItem('schedules');
+
+// 今日安排：time 是显示文本，start/end 是 24 小时制（用于高亮“当前进行中的活动”）
+const TIMETABLE = [
+    { title: '上午时段', items: [
+        { time: '7:00-7:35',   start: '07:00', end: '07:35', text: '作业' },
+        { time: '7:40-8:20',   start: '07:40', end: '08:20', text: '作业' },
+        { time: '8:30-9:10',   start: '08:30', end: '09:10', text: '准备谷歌面试' },
+        { time: '9:20-10:00',  start: '09:20', end: '10:00', text: '准备谷歌面试' },
+        { time: '10:30-11:10', start: '10:30', end: '11:10', text: '准备谷歌面试' },
+        { time: '11:20-12:00', start: '11:20', end: '12:00', text: '准备谷歌面试' }
+    ]},
+    { title: '下午时段', items: [
+        { time: '2:40-3:20', start: '14:40', end: '15:20', text: '刷力扣/准备英伟达面试' },
+        { time: '3:30-4:10', start: '15:30', end: '16:10', text: '刷力扣/准备英伟达面试' },
+        { time: '4:25-5:45', start: '16:25', end: '17:45', text: '刷力扣/准备英伟达面试' }
+    ]},
+    { title: '晚间时段', items: [
+        { time: '7:00-8:55',  start: '19:00', end: '20:55', text: '复习' },
+        { time: '9:10-10:30', start: '21:10', end: '22:30', text: '复习' }
+    ]}
 ];
 
-if (savedCourses) {
-    courses = JSON.parse(savedCourses);
-} else {
-    courses = defaultCourses;
-    localStorage.setItem('courses', JSON.stringify(courses));
+function toMin(hhmm) {
+    var p = String(hhmm).split(':');
+    return parseInt(p[0], 10) * 60 + parseInt(p[1], 10);
 }
 
-let editingCourseId = null;
-let editingScheduleId = null;
-
-var savedSchedules = localStorage.getItem('schedules');
-var schedules = [];
-if (savedSchedules) {
-    try { schedules = JSON.parse(savedSchedules); } catch (e) { schedules = []; }
-}
-if (!Array.isArray(schedules)) schedules = [];
-
-var hoverViewDate = null;
-var hoverViewDay = null;
-var scheduleAreaHovered = false;
-
-const DAYS = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
-const DAY_COUNT = DAYS.length;
-
-const TIME_SLOTS = [
-  { time: '08:00-08:50', category: 'morning', session: 1 },
-  { time: '09:00-09:50', category: 'morning', session: 2 },
-  { time: '10:10-11:00', category: 'morning', session: 3 },
-  { time: '11:10-12:00', category: 'morning', session: 4 },
-  { time: '14:00-14:50', category: 'afternoon', session: 5 },
-  { time: '15:00-15:50', category: 'afternoon', session: 6 },
-  { time: '16:10-17:00', category: 'afternoon', session: 7 },
-  { time: '17:10-18:00', category: 'afternoon', session: 8 },
-  { time: '18:30-19:20', category: 'evening', session: 9 },
-  { time: '19:30-20:20', category: 'evening', session: 10 },
-  { time: '20:30-21:20', category: 'evening', session: 11 },
-  { time: '21:30-22:20', category: 'evening', session: 12 }
-];
-
-const COURSE_COLORS = [
-    { bg: '#e0f7fa', border: '#b2ebf2', text: '#006064' },
-    { bg: '#f3e5f5', border: '#ce93d8', text: '#4a148c' },
-    { bg: '#e8f5e9', border: '#a5d6a7', text: '#1b5e20' },
-    { bg: '#fff3e0', border: '#ffcc80', text: '#e65100' },
-    { bg: '#e3f2fd', border: '#90caf9', text: '#0d47a1' },
-    { bg: '#fce4ec', border: '#f48fb1', text: '#b71c1c' },
-    { bg: '#f1f8e9', border: '#c5e1a5', text: '#33691e' },
-    { bg: '#ede7f6', border: '#b39ddb', text: '#311b92' },
-    { bg: '#e0f2f1', border: '#80cbc4', text: '#004d40' },
-    { bg: '#fff8e1', border: '#ffe082', text: '#f57f17' }
-];
-
-function darkenHex(hex, ratio) {
-    var num = parseInt(hex.slice(1), 16);
-    var r = Math.round(((num >> 16) & 255) * (1 - ratio));
-    var g = Math.round(((num >> 8) & 255) * (1 - ratio));
-    var b = Math.round((num & 255) * (1 - ratio));
-    return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
-}
-
-function invertColorOf(color) {
-    return { bg: color.text, border: darkenHex(color.text, 0.3), text: color.bg };
-}
-
-const WEEK_NAMES = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
-
-function weekContains(weekStr, targetWeek) {
-    if (!weekStr) return false;
-    var segments = weekStr.split(',');
-    for (var i = 0; i < segments.length; i++) {
-        var seg = segments[i].trim();
-        var range = seg.split('-');
-        if (range.length === 2) {
-            var start = parseInt(range[0]);
-            var end = parseInt(range[1]);
-            if (targetWeek >= start && targetWeek <= end) return true;
-        } else {
-            if (parseInt(seg) === targetWeek) return true;
-        }
-    }
-    return false;
-}
-
-function getCourseByCell(week, day, slot) {
-    return courses.find(function(c) {
-        return weekContains(c.week, week) && c.day === String(day) && parseInt(c.startSlot) <= slot && parseInt(c.endSlot) >= slot;
-    });
-}
-
-function getCourseColor(courseId) {
-    var index = courses.findIndex(function(c) { return c.id === courseId; });
-    return COURSE_COLORS[index % COURSE_COLORS.length];
-}
-
-function getSemesterStart() {
-    return new Date(2026, 7, 24);
-}
-
-function dateForWeekDay(week, day) {
-    var d = getSemesterStart();
-    d.setDate(d.getDate() + (parseInt(week, 10) - 1) * 7 + day);
-    return d;
-}
-
-function dateKey(d) {
-    var m = d.getMonth() + 1;
-    var day = d.getDate();
-    return d.getFullYear() + '-' + (m < 10 ? '0' + m : m) + '-' + (day < 10 ? '0' + day : day);
-}
-
-function shortDateKey(d) {
-    var m = d.getMonth() + 1;
-    var day = d.getDate();
-    return (m < 10 ? '0' + m : m) + '-' + (day < 10 ? '0' + day : day);
-}
-
-function weekdayOfKey(key) {
-    var parts = String(key).split('-');
-    var d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-    return WEEK_NAMES[d.getDay()];
-}
-
-function getScheduleByCell(dateStr, slot) {
-    return schedules.find(function(s) {
-        return s.date === dateStr && parseInt(s.startSlot) <= slot && parseInt(s.endSlot) >= slot;
-    });
-}
-
-function getScheduleColor(scheduleId) {
-    var schedule = schedules.find(function(s) { return s.id === scheduleId; });
-    var index = -1;
-    if (schedule) {
-        var sName = String(schedule.name || '').trim();
-        index = courses.findIndex(function(c) { return String(c.name || '').trim() === sName; });
-    }
-    if (index < 0) index = schedules.findIndex(function(s) { return s.id === scheduleId; });
-    if (index < 0) index = 0;
-    return invertColorOf(COURSE_COLORS[index % COURSE_COLORS.length]);
-}
-
-function updateDayHeaderDates(week, hovered) {
-    for (var day = 0; day < DAY_COUNT; day++) {
-        var th = document.querySelector('.schedule-grid th[data-day="' + day + '"]');
-        if (!th) continue;
-        var span = th.querySelector('.day-date');
-        if (span) span.textContent = shortDateKey(dateForWeekDay(week, day));
-        if (hovered) {
-            th.classList.add('day-hover');
-        } else {
-            th.classList.remove('day-hover');
-        }
-    }
-}
-
-// ===== 课表等比缩放 =====
-// 以 660px 为设计基准宽度，按容器宽度对整张表做等比缩放（zoom），
-// 宽度和高度同比例变化 —— 任何屏幕比例下都填满右栏且绝不横向拉伸。
-var SCHEDULE_BASE_WIDTH = 660;
-function fitSchedule() {
-    var wrapper = document.querySelector('.schedule-grid-wrapper');
-    var table = document.getElementById('scheduleGrid');
-    if (!wrapper || !table) return;
-    var avail = wrapper.clientWidth;
-    if (avail <= 0) return; // 页签隐藏时跳过
-    var k = (avail - 1) / SCHEDULE_BASE_WIDTH; // 留 1px 余量，防止取整导致表格横向溢出1像素
-    // 手机等窄屏：缩得太小字就看不清了，改成保持原尺寸 + 横向滚动
-    if (k < 0.72) {
-        if (table.style.zoom) table.style.zoom = '';
-        return;
-    }
-    var cur = parseFloat(table.style.zoom) || 1;
-    // 变化小于 0.5% 不动，防止滚动条出现/消失引起反复抖动
-    if (Math.abs(cur - k) < 0.005) return;
-    table.style.zoom = k;
-}
-
-function renderScheduleGrid() {
-    var weekSelect = document.getElementById('weekSelect');
-    var currentWeek = parseInt(weekSelect.value);
-    var tbody = document.getElementById('scheduleBody');
-    var viewDate = hoverViewDate;
-
-    updateDayHeaderDates(currentWeek, viewDate !== null);
-
+function renderTimetable() {
+    var box = document.getElementById('timetable');
+    if (!box) return;
+    var now = new Date();
+    var nowMin = now.getHours() * 60 + now.getMinutes();
     var html = '';
-    var lastCategory = '';
-
-    for (var slot = 0; slot < TIME_SLOTS.length; slot++) {
-        var slotInfo = TIME_SLOTS[slot];
-        if (slotInfo.category !== lastCategory) {
-            var categoryText = slotInfo.category === 'morning' ? '上午' :
-                               slotInfo.category === 'afternoon' ? '下午' : '晚上';
-            html += '<tr class="category-row"><td colspan="' + (DAY_COUNT + 1) + '" class="category-header">' + categoryText + '</td></tr>';
-            lastCategory = slotInfo.category;
-        }
-        html += '<tr class="session-row"><th class="time-header">' + slotInfo.session + '</th>';
-        for (var day = 0; day < DAY_COUNT; day++) {
-            var course = null;
-            var schedule = null;
-            if (viewDate) {
-                if (day === hoverViewDay) schedule = getScheduleByCell(viewDate, slot);
-            } else {
-                course = getCourseByCell(currentWeek, day, slot);
-            }
-            if (schedule) {
-                var sColor = getScheduleColor(schedule.id);
-                html += '<td class="has-schedule-cell" style="background:' + sColor.bg + ';border-color:' + sColor.border + ';" ' +
-                    'data-schedule-id="' + schedule.id + '" oncontextmenu="onScheduleRightClick(event,' + schedule.id + ')">' +
-                    '<div class="schedule-cell-text" style="color:' + sColor.text + ';">' + schedule.name + '</div></td>';
-            } else if (course) {
-                var color = getCourseColor(course.id);
-                html += '<td class="has-course-cell" style="background:' + color.bg + ';border-color:' + color.border + ';" ' +
-                    'data-course-id="' + course.id + '" oncontextmenu="onCourseRightClick(event,' + course.id + ')">' +
-                    '<div class="course-cell-text" style="color:' + color.text + ';">' + course.name + '</div></td>';
-            } else if (viewDate && day !== hoverViewDay) {
-                html += '<td class="dim-cell"></td>';
-            } else {
-                html += '<td></td>';
-            }
-        }
-        html += '</tr>';
-    }
-    tbody.innerHTML = html;
-    fitSchedule();
-}
-
-function onDayHeaderEnter(day) {
-    var weekSelect = document.getElementById('weekSelect');
-    var week = parseInt(weekSelect.value, 10);
-    hoverViewDay = day;
-    hoverViewDate = dateKey(dateForWeekDay(week, day));
-    renderScheduleGrid();
-}
-
-function resetScheduleView() {
-    if (hoverViewDate === null) return;
-    hoverViewDate = null;
-    hoverViewDay = null;
-    renderScheduleGrid();
-}
-
-function initScheduleHover() {
-    var wrapper = document.querySelector('.schedule-grid-wrapper');
-    if (!wrapper) return;
-    var headers = document.querySelectorAll('.schedule-grid th[data-day]');
-    headers.forEach(function(th) {
-        th.addEventListener('mouseenter', function() {
-            onDayHeaderEnter(parseInt(th.getAttribute('data-day'), 10));
-        });
-    });
-    wrapper.addEventListener('mouseenter', function() { scheduleAreaHovered = true; });
-    wrapper.addEventListener('mouseleave', function() {
-        scheduleAreaHovered = false;
-        if (document.getElementById('contextMenu')) return;
-        resetScheduleView();
-    });
-}
-
-function onCourseRightClick(e, courseId) {
-    e.preventDefault();
-    var course = courses.find(function(c) { return c.id === courseId; });
-    if (!course) return;
-
-    var existingMenu = document.getElementById('contextMenu');
-    if (existingMenu) existingMenu.remove();
-
-    var menu = document.createElement('div');
-    menu.id = 'contextMenu';
-    menu.className = 'context-menu';
-    menu.style.left = e.pageX + 'px';
-    menu.style.top = e.pageY + 'px';
-    menu.innerHTML =
-        '<div class="context-menu-title">' + course.name + '</div>' +
-        '<div class="context-menu-item" onclick="openEditCourseModal(' + course.id + ')">编辑课程</div>' +
-        '<div class="context-menu-item context-menu-delete" onclick="deleteCourseById(' + course.id + ')">删除课程</div>';
-    document.body.appendChild(menu);
-
-    function closeMenu() {
-        var m = document.getElementById('contextMenu');
-        if (m) m.remove();
-        document.removeEventListener('click', closeMenu);
-    }
-    setTimeout(function() {
-        document.addEventListener('click', closeMenu);
-    }, 10);
-}
-
-function openEditCourseModal(courseId) {
-    var course = courses.find(function(c) { return c.id === courseId; });
-    if (!course) return;
-    editingCourseId = courseId;
-
-    var selectedWeeks = parseWeekStr(course.week);
-
-    var overlay = document.createElement('div');
-    overlay.className = 'modal-overlay';
-    overlay.onclick = function(e) { if (e.target === overlay) closeCellModal(); };
-    overlay.innerHTML = '<div class="modal">' +
-        '<h3>修改课程</h3>' +
-        '<div class="modal-input-row"><label>课程名称</label>' +
-        '<input type="text" id="modalCourseName" value="' + course.name + '"></div>' +
-        '<div class="modal-input-row"><label>星期</label>' +
-        '<select id="modalCourseDay">' +
-        DAYS.map(function(d, i) { return '<option value="' + i + '"' + (parseInt(course.day) === i ? ' selected' : '') + '>' + d + '</option>'; }).join('') +
-        '</select></div>' +
-        '<div class="modal-input-row"><label>开始节次</label>' +
-        '<select id="modalStartTime">' +
-        TIME_SLOTS.map(function(t, i) { return '<option value="' + i + '"' + (i === parseInt(course.startSlot) ? ' selected' : '') + '>第' + t.session + '节</option>'; }).join('') +
-        '</select></div>' +
-        '<div class="modal-input-row"><label>结束节次</label>' +
-        '<select id="modalEndTime">' +
-        TIME_SLOTS.map(function(t, i) { return '<option value="' + i + '"' + (i === parseInt(course.endSlot) ? ' selected' : '') + '>第' + t.session + '节</option>'; }).join('') +
-        '</select></div>' +
-        '<div class="modal-input-row"><label>周数</label>' +
-        '<div class="week-buttons" id="weekButtons">' + renderWeekButtons(selectedWeeks) + '</div>' +
-        '</div>' +
-        '<div class="modal-buttons">' +
-        '<button class="cancel-btn" onclick="closeCellModal()">取消</button>' +
-        '<button class="confirm-btn" onclick="saveEditCourse()">保存</button>' +
-        '</div></div>';
-    document.body.appendChild(overlay);
-    setTimeout(function() { document.getElementById('modalCourseName').focus(); }, 100);
-}
-
-function openAddCourseModal() {
-    editingCourseId = null;
-
-    var overlay = document.createElement('div');
-    overlay.className = 'modal-overlay';
-    overlay.onclick = function(e) { if (e.target === overlay) closeCellModal(); };
-    overlay.innerHTML = '<div class="modal">' +
-        '<h3>添加课程</h3>' +
-        '<div class="modal-input-row"><label>课程名称</label>' +
-        '<input type="text" id="modalCourseName" placeholder="输入课程名称..."></div>' +
-        '<div class="modal-input-row"><label>星期</label>' +
-        '<select id="modalCourseDay">' +
-        DAYS.map(function(d, i) { return '<option value="' + i + '">' + d + '</option>'; }).join('') +
-        '</select></div>' +
-        '<div class="modal-input-row"><label>开始节次</label>' +
-        '<select id="modalStartTime">' +
-        TIME_SLOTS.map(function(t, i) { return '<option value="' + i + '">第' + t.session + '节</option>'; }).join('') +
-        '</select></div>' +
-        '<div class="modal-input-row"><label>结束节次</label>' +
-        '<select id="modalEndTime">' +
-        TIME_SLOTS.map(function(t, i) { return '<option value="' + i + '">第' + t.session + '节</option>'; }).join('') +
-        '</select></div>' +
-        '<div class="modal-input-row"><label>周数</label>' +
-        '<div class="week-buttons" id="weekButtons">' + renderWeekButtons([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20]) + '</div>' +
-        '</div>' +
-        '<div class="modal-buttons">' +
-        '<button class="cancel-btn" onclick="closeCellModal()">取消</button>' +
-        '<button class="confirm-btn" onclick="saveAddCourse()">确认添加</button>' +
-        '</div></div>';
-    document.body.appendChild(overlay);
-    setTimeout(function() { document.getElementById('modalCourseName').focus(); }, 100);
-}
-
-function closeCellModal() {
-    var overlay = document.querySelector('.modal-overlay');
-    if (overlay) overlay.remove();
-    editingCourseId = null;
-    editingScheduleId = null;
-}
-
-function parseWeekStr(weekStr) {
-    if (!weekStr) return [];
-    var result = [];
-    var parts = weekStr.split(',');
-    for (var i = 0; i < parts.length; i++) {
-        var p = parts[i].trim();
-        var range = p.split('-');
-        if (range.length === 2) {
-            var s = parseInt(range[0]);
-            var e = parseInt(range[1]);
-            for (var w = s; w <= e; w++) result.push(w);
-        } else {
-            var num = parseInt(p);
-            if (!isNaN(num)) result.push(num);
+    for (var c = 0; c < TIMETABLE.length; c++) {
+        var cat = TIMETABLE[c];
+        html += '<div class="timetable-category">' + cat.title + '</div>';
+        for (var i = 0; i < cat.items.length; i++) {
+            var it = cat.items[i];
+            var active = nowMin >= toMin(it.start) && nowMin < toMin(it.end);
+            html += '<div class="timetable-item' + (active ? ' active' : '') + '">' +
+                '<span class="timetable-time">' + it.time + '</span>' +
+                '<span class="timetable-text">' + it.text + '</span>' +
+                (active ? '<span class="timetable-now">进行中</span>' : '') +
+                '</div>';
         }
     }
-    return result;
-}
-
-function weeksToStr(arr) {
-    if (!arr || arr.length === 0) return '';
-    arr.sort(function(a, b) { return a - b; });
-    var ranges = [];
-    var start = arr[0], end = arr[0];
-    for (var i = 1; i < arr.length; i++) {
-        if (arr[i] === end + 1) {
-            end = arr[i];
-        } else {
-            ranges.push(start === end ? String(start) : start + '-' + end);
-            start = arr[i];
-            end = arr[i];
-        }
-    }
-    ranges.push(start === end ? String(start) : start + '-' + end);
-    return ranges.join(',');
-}
-
-function renderWeekButtons(selectedWeeks) {
-    var html = '';
-    for (var w = 1; w <= 20; w++) {
-        var isActive = selectedWeeks.indexOf(w) !== -1;
-        html += '<button type="button" class="week-btn' + (isActive ? ' active' : '') + '" onclick="toggleWeek(this,' + w + ')">' + w + '</button>';
-    }
-    return html;
-}
-
-function toggleWeek(btn, week) {
-    btn.classList.toggle('active');
-}
-
-function getSelectedWeeks() {
-    var btns = document.querySelectorAll('#weekButtons .week-btn.active');
-    var arr = [];
-    btns.forEach(function(b) { arr.push(parseInt(b.textContent)); });
-    return arr;
-}
-
-function saveAddCourse() {
-    var name = document.getElementById('modalCourseName').value.trim();
-    var day = document.getElementById('modalCourseDay').value;
-    var startSlot = parseInt(document.getElementById('modalStartTime').value);
-    var endSlot = parseInt(document.getElementById('modalEndTime').value);
-    var selectedWeeks = getSelectedWeeks();
-
-    if (!name) { alert('请输入课程名称'); return; }
-    if (isNaN(startSlot) || isNaN(endSlot)) { alert('请选择时间'); return; }
-    if (startSlot > endSlot) { alert('结束时间不能早于开始时间'); return; }
-    if (selectedWeeks.length === 0) { alert('请选择周数'); return; }
-
-    courses.push({
-        id: Date.now(),
-        week: weeksToStr(selectedWeeks),
-        day: String(day),
-        startSlot: startSlot,
-        endSlot: endSlot,
-        name: name
-    });
-    localStorage.setItem('courses', JSON.stringify(courses));
-    closeCellModal();
-    renderScheduleGrid();
-}
-
-function saveEditCourse() {
-    if (!editingCourseId) return;
-    var courseIndex = courses.findIndex(function(c) { return c.id === editingCourseId; });
-    if (courseIndex === -1) return;
-
-    var name = document.getElementById('modalCourseName').value.trim();
-    var day = document.getElementById('modalCourseDay').value;
-    var startSlot = parseInt(document.getElementById('modalStartTime').value);
-    var endSlot = parseInt(document.getElementById('modalEndTime').value);
-    var selectedWeeks = getSelectedWeeks();
-
-    if (!name) { alert('请输入课程名称'); return; }
-    if (startSlot > endSlot) { alert('结束时间不能早于开始时间'); return; }
-    if (selectedWeeks.length === 0) { alert('请选择周数'); return; }
-
-    courses[courseIndex].name = name;
-    courses[courseIndex].day = String(day);
-    courses[courseIndex].startSlot = startSlot;
-    courses[courseIndex].endSlot = endSlot;
-    courses[courseIndex].week = weeksToStr(selectedWeeks);
-    localStorage.setItem('courses', JSON.stringify(courses));
-    closeCellModal();
-    renderScheduleGrid();
-}
-
-function deleteCourseById(courseId) {
-    if (confirm('确定要删除这门课程吗？')) {
-        courses = courses.filter(function(c) { return c.id !== courseId; });
-        localStorage.setItem('courses', JSON.stringify(courses));
-        renderScheduleGrid();
-    }
-}
-
-function slotSelectHtml(part, selected) {
-    return TIME_SLOTS.map(function(t, i) {
-        var label = t.time.split('-')[part === 'end' ? 1 : 0];
-        var sel = (selected !== undefined && selected !== null && i === selected) ? ' selected' : '';
-        return '<option value="' + i + '"' + sel + '>' + label + '</option>';
-    }).join('');
-}
-
-function updateScheduleWeekday() {
-    var dateEl = document.getElementById('modalScheduleDate');
-    var span = document.getElementById('modalScheduleWeekday');
-    if (!dateEl || !span) return;
-    if (!dateEl.value) { span.textContent = ''; return; }
-    span.textContent = weekdayOfKey(dateEl.value);
-}
-
-function openAddScheduleModal(prefillName) {
-    editingScheduleId = null;
-    var defaultDate = todayDate();
-    var safeName = prefillName ? String(prefillName).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;') : '';
-
-    var overlay = document.createElement('div');
-    overlay.className = 'modal-overlay';
-    overlay.onclick = function(e) { if (e.target === overlay) closeCellModal(); };
-    overlay.innerHTML = '<div class="modal">' +
-        '<h3>添加日程</h3>' +
-        '<div class="modal-input-row"><label>日程名称</label>' +
-        '<input type="text" id="modalScheduleName" placeholder="输入日程名称..." value="' + safeName + '"></div>' +
-        '<div class="modal-input-row"><label>日期</label>' +
-        '<div class="date-row"><input type="date" id="modalScheduleDate" value="' + defaultDate + '">' +
-        '<span class="date-weekday" id="modalScheduleWeekday"></span></div></div>' +
-        '<div class="modal-input-row"><label>开始时间</label>' +
-        '<select id="modalStartTime">' + slotSelectHtml('start') + '</select></div>' +
-        '<div class="modal-input-row"><label>结束时间</label>' +
-        '<select id="modalEndTime">' + slotSelectHtml('end') + '</select></div>' +
-        '<div class="modal-buttons">' +
-        '<button class="cancel-btn" onclick="closeCellModal()">取消</button>' +
-        '<button class="confirm-btn" onclick="saveAddSchedule()">确认添加</button>' +
-        '</div></div>';
-    document.body.appendChild(overlay);
-    setTimeout(function() {
-        var nameEl = document.getElementById('modalScheduleName');
-        if (nameEl) nameEl.focus();
-        var dateEl = document.getElementById('modalScheduleDate');
-        if (dateEl) {
-            updateScheduleWeekday();
-            dateEl.addEventListener('change', updateScheduleWeekday);
-            dateEl.addEventListener('input', updateScheduleWeekday);
-        }
-    }, 100);
-}
-
-function saveAddSchedule() {
-    var name = document.getElementById('modalScheduleName').value.trim();
-    var date = document.getElementById('modalScheduleDate').value;
-    var startSlot = parseInt(document.getElementById('modalStartTime').value);
-    var endSlot = parseInt(document.getElementById('modalEndTime').value);
-
-    if (!name) { alert('请输入日程名称'); return; }
-    if (!date) { alert('请选择日期'); return; }
-    if (isNaN(startSlot) || isNaN(endSlot)) { alert('请选择时间'); return; }
-    if (startSlot > endSlot) { alert('结束时间不能早于开始时间'); return; }
-
-    schedules.push({
-        id: Date.now(),
-        date: date,
-        startSlot: startSlot,
-        endSlot: endSlot,
-        name: name
-    });
-    localStorage.setItem('schedules', JSON.stringify(schedules));
-    closeCellModal();
-    renderScheduleGrid();
-}
-
-function openEditScheduleModal(scheduleId) {
-    var schedule = schedules.find(function(s) { return s.id === scheduleId; });
-    if (!schedule) return;
-    editingScheduleId = scheduleId;
-
-    var overlay = document.createElement('div');
-    overlay.className = 'modal-overlay';
-    overlay.onclick = function(e) { if (e.target === overlay) closeCellModal(); };
-    overlay.innerHTML = '<div class="modal">' +
-        '<h3>修改日程</h3>' +
-        '<div class="modal-input-row"><label>日程名称</label>' +
-        '<input type="text" id="modalScheduleName" value="' + schedule.name.replace(/"/g, '&quot;') + '"></div>' +
-        '<div class="modal-input-row"><label>日期</label>' +
-        '<div class="date-row"><input type="date" id="modalScheduleDate" value="' + schedule.date + '">' +
-        '<span class="date-weekday" id="modalScheduleWeekday"></span></div></div>' +
-        '<div class="modal-input-row"><label>开始时间</label>' +
-        '<select id="modalStartTime">' + slotSelectHtml('start', parseInt(schedule.startSlot)) + '</select></div>' +
-        '<div class="modal-input-row"><label>结束时间</label>' +
-        '<select id="modalEndTime">' + slotSelectHtml('end', parseInt(schedule.endSlot)) + '</select></div>' +
-        '<div class="modal-buttons">' +
-        '<button class="cancel-btn" onclick="closeCellModal()">取消</button>' +
-        '<button class="confirm-btn" onclick="saveEditSchedule()">保存</button>' +
-        '</div></div>';
-    document.body.appendChild(overlay);
-    setTimeout(function() {
-        var nameEl = document.getElementById('modalScheduleName');
-        if (nameEl) nameEl.focus();
-        var dateEl = document.getElementById('modalScheduleDate');
-        if (dateEl) {
-            updateScheduleWeekday();
-            dateEl.addEventListener('change', updateScheduleWeekday);
-            dateEl.addEventListener('input', updateScheduleWeekday);
-        }
-    }, 100);
-}
-
-function saveEditSchedule() {
-    if (!editingScheduleId) return;
-    var index = schedules.findIndex(function(s) { return s.id === editingScheduleId; });
-    if (index === -1) return;
-
-    var name = document.getElementById('modalScheduleName').value.trim();
-    var date = document.getElementById('modalScheduleDate').value;
-    var startSlot = parseInt(document.getElementById('modalStartTime').value);
-    var endSlot = parseInt(document.getElementById('modalEndTime').value);
-
-    if (!name) { alert('请输入日程名称'); return; }
-    if (!date) { alert('请选择日期'); return; }
-    if (startSlot > endSlot) { alert('结束时间不能早于开始时间'); return; }
-
-    schedules[index].name = name;
-    schedules[index].date = date;
-    schedules[index].startSlot = startSlot;
-    schedules[index].endSlot = endSlot;
-    localStorage.setItem('schedules', JSON.stringify(schedules));
-    closeCellModal();
-    renderScheduleGrid();
-}
-
-function deleteScheduleById(scheduleId) {
-    if (confirm('确定要删除这条日程吗？')) {
-        schedules = schedules.filter(function(s) { return s.id !== scheduleId; });
-        localStorage.setItem('schedules', JSON.stringify(schedules));
-        renderScheduleGrid();
-    }
-}
-
-function onScheduleRightClick(e, scheduleId) {
-    e.preventDefault();
-    var schedule = schedules.find(function(s) { return s.id === scheduleId; });
-    if (!schedule) return;
-
-    var existingMenu = document.getElementById('contextMenu');
-    if (existingMenu) existingMenu.remove();
-
-    var menu = document.createElement('div');
-    menu.id = 'contextMenu';
-    menu.className = 'context-menu';
-    menu.style.left = e.pageX + 'px';
-    menu.style.top = e.pageY + 'px';
-    menu.innerHTML =
-        '<div class="context-menu-title">' + schedule.name + '<br><span style="font-weight:normal;color:#718096;">' +
-        schedule.date + ' ' + weekdayOfKey(schedule.date) + '</span></div>' +
-        '<div class="context-menu-item" onclick="openEditScheduleModal(' + schedule.id + ')">编辑日程</div>' +
-        '<div class="context-menu-item context-menu-delete" onclick="deleteScheduleById(' + schedule.id + ')">删除日程</div>';
-    document.body.appendChild(menu);
-
-    function closeMenu() {
-        var m = document.getElementById('contextMenu');
-        if (m) m.remove();
-        document.removeEventListener('click', closeMenu);
-        if (!scheduleAreaHovered) resetScheduleView();
-    }
-    setTimeout(function() {
-        document.addEventListener('click', closeMenu);
-    }, 10);
+    box.innerHTML = html;
 }
 
 function renderTodos() {
@@ -1243,7 +632,6 @@ function onTodoRightClick(e, index) {
         '<div class="context-menu-title">' + todos[index].text + '</div>' +
         '<div class="context-menu-item" onclick="openEditTodoModal(' + index + ')">编辑待办</div>' +
         '<div class="context-menu-item" onclick="addProgressBarToTodo(' + index + ')">添加进度条</div>' +
-        '<div class="context-menu-item" onclick="addTodoToSchedule(' + index + ')">添加到日程</div>' +
         '<div class="context-menu-item context-menu-delete" onclick="deleteTodo(' + index + ')">删除待办</div>';
     document.body.appendChild(menu);
 
@@ -1708,18 +1096,6 @@ function addDdlToTodo(index) {
     renderTodos();
 }
 
-function addDdlToSchedule(index) {
-    var ddl = ddls[index];
-    if (!ddl) return;
-    openAddScheduleModal(ddl.title);
-}
-
-function addTodoToSchedule(index) {
-    var todo = todos[index];
-    if (!todo) return;
-    openAddScheduleModal(todo.text);
-}
-
 function onDdlRightClick(e, index) {
     e.preventDefault();
     var existingMenu = document.getElementById('contextMenu');
@@ -1734,7 +1110,6 @@ function onDdlRightClick(e, index) {
         '<div class="context-menu-title">' + ddls[index].title + '</div>' +
         '<div class="context-menu-item" onclick="openEditDdlModal(' + index + ')">编辑DDL</div>' +
         '<div class="context-menu-item" onclick="addDdlToTodo(' + index + ')">添加到待办</div>' +
-        '<div class="context-menu-item" onclick="addDdlToSchedule(' + index + ')">添加到日程</div>' +
         '<div class="context-menu-item context-menu-delete" onclick="deleteDdl(' + index + ')">删除DDL</div>';
     document.body.appendChild(menu);
 
@@ -1754,29 +1129,6 @@ function updateDatePlaceholder() {
     else dateInput.classList.remove('has-value');
 }
 
-function initWeekSelect() {
-    var weekSelect = document.getElementById('weekSelect');
-    for (var w = 1; w <= 20; w++) {
-        var option = document.createElement('option');
-        option.value = w;
-        option.textContent = '第' + w + '周';
-        weekSelect.appendChild(option);
-    }
-    weekSelect.value = getCurrentWeek();
-}
-
-function getCurrentWeek() {
-    var semesterStart = new Date(2026, 7, 24);
-    var today = new Date();
-    today.setHours(0, 0, 0, 0);
-    var diff = today - semesterStart;
-    var days = Math.floor(diff / (1000 * 60 * 60 * 24));
-    var week = Math.floor(days / 7) + 1;
-    if (week < 1) week = 1;
-    if (week > 20) week = 20;
-    return week;
-}
-
 document.addEventListener('DOMContentLoaded', function() {
     ensureTodoIds();          // 先给老数据补唯一 id（必须在任何渲染之前）
     migrateFloatingKeys();    // 再把旧版固定名单换成新 id，免得原来固定好的待办消失
@@ -1784,9 +1136,7 @@ document.addEventListener('DOMContentLoaded', function() {
     renderTodos();
     renderDDLs();
     renderResources();
-    initWeekSelect();
-    renderScheduleGrid();
-    initScheduleHover();
+    renderTimetable();
     checkAutoTodos();
     syncGroupMeeting();
 
@@ -1799,7 +1149,6 @@ document.addEventListener('DOMContentLoaded', function() {
     document.getElementById('todoInput').addEventListener('keypress', handleKeyPress);
     document.getElementById('addButton').addEventListener('click', addTodo);
     document.getElementById('addDdlButton').addEventListener('click', addDdl);
-    document.getElementById('weekSelect').addEventListener('change', function() { renderScheduleGrid(); });
     document.getElementById('todoHasProgress').addEventListener('change', function() {
         document.getElementById('subtaskCountWrapper').style.display = this.checked ? 'flex' : 'none';
     });
@@ -1829,14 +1178,11 @@ document.addEventListener('DOMContentLoaded', function() {
             var tabId = btn.getAttribute('data-tab');
             document.getElementById('tab-tasks').style.display = tabId === 'tasks' ? 'flex' : 'none';
             document.getElementById('tab-notes').style.display = tabId === 'notes' ? 'flex' : 'none';
-            if (tabId === 'tasks') fitSchedule();
         });
     });
 
-    // 窗口尺寸变化（含最大化/换屏幕）时重新等比适配
-    window.addEventListener('resize', function() { fitSchedule(); });
-    // 兜底：每 250ms 检查一次容器宽度（计算极轻，确保任何情况下都能适配）
-    setInterval(function() { fitSchedule(); }, 250);
+    // 每 30 秒刷新一次「今日安排」的高亮，让“进行中”标记始终准确
+    setInterval(function() { renderTimetable(); }, 30000);
 
     // ===== Notes / Memo =====
     var notes = JSON.parse(localStorage.getItem('notes')) || [];

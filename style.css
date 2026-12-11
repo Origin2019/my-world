@@ -373,234 +373,71 @@ header h1 {
     color: #2d3748;
 }
 
-.schedule-controls {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-}
-
-.week-selector select {
-    padding: 5px 10px;
-    border: 1px solid #e2e8f0;
-    border-radius: 4px;
-    font-size: 0.85rem;
-    outline: none;
-}
-
-.add-course-btn {
-    padding: 5px 14px;
-    background: #8B8682;
-    color: white;
-    border: none;
-    border-radius: 4px;
-    font-size: 0.85rem;
-    cursor: pointer;
-    white-space: nowrap;
-}
-
-.add-course-btn:hover {
-    background: #707070;
-}
-
-.add-schedule-btn {
-    padding: 5px 14px;
-    background: #c1663f;
-    color: white;
-    border: none;
-    border-radius: 4px;
-    font-size: 0.85rem;
-    cursor: pointer;
-    white-space: nowrap;
-}
-
-.add-schedule-btn:hover {
-    background: #a8542f;
-}
-
-.schedule-grid th[data-day] {
-    cursor: pointer;
-    transition: background 0.15s;
-}
-
-.schedule-grid th[data-day]:hover,
-.schedule-grid th.day-hover {
-    background: #6f6a66;
-}
-
-.schedule-grid th .day-name {
-    display: block;
-}
-
-.schedule-grid th .day-date {
-    display: block;
-    font-size: 0.62rem;
-    font-weight: 400;
-    line-height: 1;
-    margin-top: 2px;
-    min-height: 0.65em;
-    letter-spacing: 0;
-    opacity: 0.9;
-}
-
-.schedule-grid td.has-schedule-cell {
-    cursor: pointer;
-    border: 1px solid;
-    transition: all 0.2s;
-    border-radius: 6px;
-    height: 70px;
-    max-height: 70px;
-}
-
-.schedule-grid td.has-schedule-cell:hover {
-    opacity: 0.85;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
-}
-
-.schedule-grid td.dim-cell {
-    opacity: 0.3;
-    background: #fafafa;
-}
-
-.schedule-cell-text {
-    font-weight: 400;
-    font-size: 0.75rem;
-    word-break: break-all;
-    line-height: 1.2;
-    text-align: center;
-}
-
-.date-row {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-}
-
-.date-row input[type="date"] {
+.timetable-wrapper {
     flex: 1;
-    min-width: 0;
-}
-
-.date-weekday {
-    font-size: 0.8rem;
-    color: #4a5568;
-    font-weight: bold;
-    white-space: nowrap;
-    min-width: 32px;
-}
-
-.schedule-grid-wrapper {
-    flex: 1;
-    overflow: auto;
+    overflow-y: auto;
     min-height: 0;
-    /* 永远为滚动条保留位置：滚动条出现/消失不再改变容器可用宽度，
-       从根上切断"缩放→高度变→滚动条闪→宽度变→再缩放"的震荡循环 */
-    scrollbar-gutter: stable;
+    padding-right: 2px;
 }
 
-.schedule-grid {
-    width: 660px; /* 设计基准宽度：实际显示由 JS 按容器宽度整体等比缩放（zoom） */
-    border-collapse: separate;
-    border-spacing: 2px;
-    font-size: 0.8rem;
-    table-layout: fixed;
+.timetable {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
 }
 
-.schedule-grid colgroup .col-time { width: 20px; }
-.schedule-grid colgroup .col-day { width: calc((100% - 20px) / 7); }
-
-.schedule-grid th {
-    background: #8B8682;
-    color: white;
-    padding: 6px 4px;
-    text-align: center;
-    font-size: 0.8rem;
-    position: sticky;
-    top: 0;
-    z-index: 1;
+.timetable-category {
+    font-weight: bold;
+    color: #2d3748;
+    font-size: 0.85rem;
+    margin: 10px 0 2px;
+    letter-spacing: 2px;
 }
 
-.schedule-grid th:first-child {
-    background: #8B8682;
-    min-width: 20px;
-    width: 20px;
-    font-size: 0.75rem;
-}
-
-.schedule-grid td {
+.timetable-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #fff;
     border: 1px solid #e2e8f0;
-    padding: 4px;
-    text-align: center;
-    vertical-align: middle;
-    border-radius: 4px;
-    height: 70px;
-    max-height: 70px;
+    border-radius: 8px;
+    padding: 10px 14px;
+    transition: all 0.15s;
 }
 
-.schedule-grid td.has-course-cell {
-    cursor: pointer;
-    border: 1px solid #cbd5e0;
-    transition: all 0.2s;
-    border-radius: 6px;
-    height: 70px;
-    max-height: 70px;
-}
-
-.schedule-grid td.has-course-cell:hover {
-    opacity: 0.8;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
-}
-
-.schedule-grid tr.category-row td {
-    background: #e2e8f0;
-    color: #4a5568;
-    font-weight: bold;
-    font-size: 0.8rem;
-    padding: 1px 6px;
-    text-align: center;
-    border: none;
-    letter-spacing: 3px;
-    border-radius: 4px;
-    height: 22px;
-    max-height: 22px;
-}
-
-.time-header {
-    font-weight: bold;
-    color: white;
-    background: #8B8682;
-    font-size: 0.75rem;
-    white-space: nowrap;
-    padding: 4px 3px;
-    line-height: 1.3;
-    text-align: center;
-}
-
-.session-num {
-    display: block;
-    font-size: 0.65rem;
-    color: #718096;
-}
-
-.session-time {
-    display: block;
-    font-size: 0.7rem;
-    font-weight: bold;
-    color: #2d3748;
-}
-
-.course-cell-text {
+.timetable-time {
     font-weight: 700;
-    color: #2d3748;
-    font-size: 0.75rem;
-    word-break: break-all;
-    line-height: 1.2;
-    text-align: center;
+    color: #4a5568;
+    font-size: 0.85rem;
+    white-space: nowrap;
+    min-width: 86px;
 }
 
-.session-row td,
-.session-row th {
-    height: 70px;
-    max-height: 70px;
+.timetable-text {
+    flex: 1;
+    font-size: 0.88rem;
+    color: #2d3748;
+    word-break: break-word;
+}
+
+.timetable-now {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #fff;
+    background: #7CB342;
+    border-radius: 999px;
+    padding: 2px 10px;
+    white-space: nowrap;
+}
+
+.timetable-item.active {
+    background: #f0f7e8;
+    border-color: #7CB342;
+    box-shadow: 0 0 0 1px #7CB342;
+}
+
+.timetable-item.active .timetable-time {
+    color: #33691e;
 }
 
 .modal-overlay {
@@ -735,38 +572,6 @@ header h1 {
 
 .context-menu-delete:hover {
     background: #fff5f5;
-}
-
-.week-buttons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-}
-
-.week-btn {
-    width: 30px;
-    height: 28px;
-    border: 1px solid #e2e8f0;
-    border-radius: 4px;
-    background: white;
-    color: #4a5568;
-    font-size: 0.75rem;
-    cursor: pointer;
-    transition: all 0.15s;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.week-btn:hover {
-    border-color: #8B8682;
-    color: #8B8682;
-}
-
-.week-btn.active {
-    background: #8B8682;
-    border-color: #8B8682;
-    color: white;
 }
 
 .todo-progress-toggle {
@@ -1859,8 +1664,7 @@ header h1 {
         border-top: 1px solid #D4C4B0;
     }
     .schedule-header { flex-wrap: wrap; gap: 8px; }
-    .schedule-grid-wrapper { overflow: auto; max-height: 68vh; }
-    /* 手机上不缩放课表，保持字号可读，靠横向滚动查看 */
+    .timetable-wrapper { flex: none; overflow: visible; }
 
     .notes-grid {
         grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));

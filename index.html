@@ -101,41 +101,10 @@
 
             <div class="right-panel">
                 <div class="schedule-header">
-                    <h2>课程表</h2>
-                    <div class="schedule-controls">
-                        <div class="week-selector">
-                            <select id="weekSelect"></select>
-                        </div>
-                        <button class="add-course-btn" onclick="openAddCourseModal()">+课程</button>
-                        <button class="add-schedule-btn" onclick="openAddScheduleModal()">+日程</button>
-                    </div>
+                    <h2>今日安排</h2>
                 </div>
-                <div class="schedule-grid-wrapper">
-                    <table class="schedule-grid" id="scheduleGrid">
-                        <colgroup>
-                            <col class="col-time">
-                            <col class="col-day">
-                            <col class="col-day">
-                            <col class="col-day">
-                            <col class="col-day">
-                            <col class="col-day">
-                            <col class="col-day">
-                            <col class="col-day">
-                        </colgroup>
-                        <thead>
-                            <tr>
-                                <th></th>
-                                <th data-day="0" title="悬浮查看该日期的日程"><span class="day-name">周一</span><span class="day-date"></span></th>
-                                <th data-day="1" title="悬浮查看该日期的日程"><span class="day-name">周二</span><span class="day-date"></span></th>
-                                <th data-day="2" title="悬浮查看该日期的日程"><span class="day-name">周三</span><span class="day-date"></span></th>
-                                <th data-day="3" title="悬浮查看该日期的日程"><span class="day-name">周四</span><span class="day-date"></span></th>
-                                <th data-day="4" title="悬浮查看该日期的日程"><span class="day-name">周五</span><span class="day-date"></span></th>
-                                <th data-day="5" title="悬浮查看该日期的日程"><span class="day-name">周六</span><span class="day-date"></span></th>
-                                <th data-day="6" title="悬浮查看该日期的日程"><span class="day-name">周日</span><span class="day-date"></span></th>
-                            </tr>
-                        </thead>
-                        <tbody id="scheduleBody"></tbody>
-                    </table>
+                <div class="timetable-wrapper">
+                    <div class="timetable" id="timetable"></div>
                 </div>
             </div>
         </div>
