@@ -377,67 +377,88 @@ header h1 {
     flex: 1;
     overflow-y: auto;
     min-height: 0;
-    padding-right: 2px;
+    padding-right: 4px;
 }
 
 .timetable {
+    max-width: 360px;      /* 缩窄到约一半宽度，并居中 */
+    margin: 0 auto;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 7px;
 }
 
 .timetable-category {
-    font-weight: bold;
-    color: #2d3748;
-    font-size: 0.85rem;
-    margin: 10px 0 2px;
+    font-weight: 700;
+    font-size: 0.8rem;
     letter-spacing: 2px;
+    margin: 12px 0 2px;
+    padding-left: 9px;
+    border-left: 4px solid #8B8682;
+    color: #5a544f;
 }
+
+.timetable-category.cat-head-morning   { color: #558b2f; border-left-color: #7CB342; }
+.timetable-category.cat-head-afternoon { color: #c05621; border-left-color: #ed8936; }
+.timetable-category.cat-head-evening   { color: #5c6bc0; border-left-color: #5c6bc0; }
 
 .timetable-item {
     display: flex;
     align-items: center;
-    gap: 12px;
-    background: #fff;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 10px 14px;
+    gap: 10px;
+    border-radius: 7px;
+    padding: 9px 12px;
+    border: 1px solid #eadfd3;
+    border-left: 3px solid #8B8682;
+    background: #faf7f2;
     transition: all 0.15s;
 }
 
+.timetable-item.cat-morning   { background: #f6fbe9; border-left-color: #7CB342; }
+.timetable-item.cat-afternoon { background: #fff7ec; border-left-color: #ed8936; }
+.timetable-item.cat-evening   { background: #eef0fb; border-left-color: #5c6bc0; }
+
 .timetable-time {
     font-weight: 700;
-    color: #4a5568;
-    font-size: 0.85rem;
+    font-size: 0.82rem;
     white-space: nowrap;
-    min-width: 86px;
+    min-width: 80px;
 }
+
+.timetable-item.cat-morning   .timetable-time { color: #558b2f; }
+.timetable-item.cat-afternoon .timetable-time { color: #c05621; }
+.timetable-item.cat-evening   .timetable-time { color: #5c6bc0; }
 
 .timetable-text {
     flex: 1;
-    font-size: 0.88rem;
-    color: #2d3748;
+    font-size: 0.86rem;
+    color: #3a3a3a;
     word-break: break-word;
 }
 
 .timetable-now {
-    font-size: 0.7rem;
+    font-size: 0.68rem;
     font-weight: 600;
     color: #fff;
     background: #7CB342;
     border-radius: 999px;
-    padding: 2px 10px;
+    padding: 2px 9px;
     white-space: nowrap;
 }
 
 .timetable-item.active {
-    background: #f0f7e8;
+    background: #e8f5e9;
     border-color: #7CB342;
     box-shadow: 0 0 0 1px #7CB342;
 }
 
 .timetable-item.active .timetable-time {
-    color: #33691e;
+    color: #2e7d32;
+}
+
+.timetable-item.active .timetable-text {
+    color: #1b5e20;
+    font-weight: 500;
 }
 
 .modal-overlay {

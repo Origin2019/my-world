@@ -56,7 +56,7 @@ localStorage.removeItem('schedules');
 
 // 今日安排：time 是显示文本，start/end 是 24 小时制（用于高亮“当前进行中的活动”）
 const TIMETABLE = [
-    { title: '上午时段', items: [
+    { title: '上午时段', cls: 'morning', items: [
         { time: '7:00-7:35',   start: '07:00', end: '07:35', text: '作业' },
         { time: '7:40-8:20',   start: '07:40', end: '08:20', text: '作业' },
         { time: '8:30-9:10',   start: '08:30', end: '09:10', text: '准备谷歌面试' },
@@ -64,12 +64,12 @@ const TIMETABLE = [
         { time: '10:30-11:10', start: '10:30', end: '11:10', text: '准备谷歌面试' },
         { time: '11:20-12:00', start: '11:20', end: '12:00', text: '准备谷歌面试' }
     ]},
-    { title: '下午时段', items: [
+    { title: '下午时段', cls: 'afternoon', items: [
         { time: '2:40-3:20', start: '14:40', end: '15:20', text: '刷力扣/准备英伟达面试' },
         { time: '3:30-4:10', start: '15:30', end: '16:10', text: '刷力扣/准备英伟达面试' },
         { time: '4:25-5:45', start: '16:25', end: '17:45', text: '刷力扣/准备英伟达面试' }
     ]},
-    { title: '晚间时段', items: [
+    { title: '晚间时段', cls: 'evening', items: [
         { time: '7:00-8:55',  start: '19:00', end: '20:55', text: '复习' },
         { time: '9:10-10:30', start: '21:10', end: '22:30', text: '复习' }
     ]}
@@ -88,11 +88,12 @@ function renderTimetable() {
     var html = '';
     for (var c = 0; c < TIMETABLE.length; c++) {
         var cat = TIMETABLE[c];
-        html += '<div class="timetable-category">' + cat.title + '</div>';
+        var cc = cat.cls || '';
+        html += '<div class="timetable-category cat-head-' + cc + '">' + cat.title + '</div>';
         for (var i = 0; i < cat.items.length; i++) {
             var it = cat.items[i];
             var active = nowMin >= toMin(it.start) && nowMin < toMin(it.end);
-            html += '<div class="timetable-item' + (active ? ' active' : '') + '">' +
+            html += '<div class="timetable-item cat-' + cc + (active ? ' active' : '') + '">' +
                 '<span class="timetable-time">' + it.time + '</span>' +
                 '<span class="timetable-text">' + it.text + '</span>' +
                 (active ? '<span class="timetable-now">进行中</span>' : '') +
@@ -796,6 +797,13 @@ function syncGroupMeetingTodo(targetKey) {
     return true;
 }
 
+// 把 Date 格式化成 YYYY-MM-DD（组会周期标记用）
+function dateKey(d) {
+    var m = d.getMonth() + 1;
+    var day = d.getDate();
+    return d.getFullYear() + '-' + (m < 10 ? '0' + m : m) + '-' + (day < 10 ? '0' + day : day);
+}
+
 function syncGroupMeeting() {
     var targetKey = dateKey(getNextGroupMeetingTime());
     var ddlChanged = syncGroupMeetingDdl(targetKey);
@@ -864,6 +872,12 @@ function deleteResource(index) {
 
 function openResource(url) {
     window.open(url, '_blank');
+}
+
+// 关闭通用弹窗（资料库「添加/编辑资料」仍在用）
+function closeCellModal() {
+    var overlay = document.querySelector('.modal-overlay');
+    if (overlay) overlay.remove();
 }
 
 function openAddResourceModal() {
