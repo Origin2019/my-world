@@ -57,21 +57,21 @@ localStorage.removeItem('schedules');
 // 今日安排：time 是显示文本，start/end 是 24 小时制（用于高亮“当前进行中的活动”）
 const TIMETABLE = [
     { title: '上午时段', cls: 'morning', items: [
-        { time: '7:00-7:35',   start: '07:00', end: '07:35', text: '作业' },
-        { time: '7:40-8:20',   start: '07:40', end: '08:20', text: '作业' },
-        { time: '8:30-9:10',   start: '08:30', end: '09:10', text: '准备谷歌面试' },
-        { time: '9:20-10:00',  start: '09:20', end: '10:00', text: '准备谷歌面试' },
-        { time: '10:30-11:10', start: '10:30', end: '11:10', text: '准备谷歌面试' },
-        { time: '11:20-12:00', start: '11:20', end: '12:00', text: '准备谷歌面试' }
+        { time: '7:00-7:35',   start: '07:00', end: '07:35', text: '复习机器学习' },
+        { time: '7:40-8:20',   start: '07:40', end: '08:20', text: '复习机器学习' },
+        { time: '8:30-9:10',   start: '08:30', end: '09:10', text: '复习机器学习' },
+        { time: '9:20-10:00',  start: '09:20', end: '10:00', text: '复习机器学习' },
+        { time: '10:30-11:10', start: '10:30', end: '11:10', text: '复习机器学习' },
+        { time: '11:20-12:00', start: '11:20', end: '12:00', text: '复习机器学习' }
     ]},
     { title: '下午时段', cls: 'afternoon', items: [
-        { time: '2:40-3:20', start: '14:40', end: '15:20', text: '刷力扣/准备英伟达面试' },
-        { time: '3:30-4:10', start: '15:30', end: '16:10', text: '刷力扣/准备英伟达面试' },
-        { time: '4:25-5:45', start: '16:25', end: '17:45', text: '刷力扣/准备英伟达面试' }
+        { time: '2:40-3:20', start: '14:40', end: '15:20', text: '复习商业需求' },
+        { time: '3:30-4:10', start: '15:30', end: '16:10', text: '复习商业需求' },
+        { time: '4:25-5:45', start: '16:25', end: '17:45', text: '复习商业需求' }
     ]},
     { title: '晚间时段', cls: 'evening', items: [
-        { time: '7:00-8:55',  start: '19:00', end: '20:55', text: '复习' },
-        { time: '9:10-10:30', start: '21:10', end: '22:30', text: '复习' }
+        { time: '7:00-8:55',  start: '19:00', end: '20:55', text: '准备字节面试' },
+        { time: '9:10-10:30', start: '21:10', end: '22:30', text: '准备英伟达面试' }
     ]}
 ];
 
@@ -697,9 +697,7 @@ function checkAutoTodos() {
 
     var dailyMark = 'daily_' + dateStr;
     if (!hasAutoTodo('daily_mark', dateStr)) {
-        addAutoTodo('刷力扣');
         addAutoTodo('打卡多邻国');
-        addAutoTodo('🍎');
         todos.push({ text: 'daily_mark', createdAt: now.toISOString(), completed: false, autoDate: dateStr, hidden: true });
     }
 
