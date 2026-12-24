@@ -44,6 +44,13 @@ if (cleaned666.length !== todos.length) {
     todos = cleaned666;
     localStorage.setItem('todos', JSON.stringify(todos));
 }
+// 已停止自动添加「复习/抄 编译原理·机器学习」待办，清理历史遗留（手动添加的不受影响）
+var removedStudyTexts = ['复习编译原理', '抄编译原理', '复习机器学习', '抄机器学习'];
+var cleanedStudy = todos.filter(function(t) { return !(t.autoDate && removedStudyTexts.indexOf(t.text) !== -1); });
+if (cleanedStudy.length !== todos.length) {
+    todos = cleanedStudy;
+    localStorage.setItem('todos', JSON.stringify(todos));
+}
 let ddls = JSON.parse(localStorage.getItem('ddls')) || [];
 let resources = JSON.parse(localStorage.getItem('resources')) || [];
 
@@ -689,27 +696,12 @@ function addAutoTodo(text) {
 
 function checkAutoTodos() {
     var now = new Date();
-    var day = now.getDay();
-    var hour = now.getHours();
-    var minute = now.getMinutes();
-    var timeNum = hour * 60 + minute;
     var dateStr = getTodayStr();
 
     var dailyMark = 'daily_' + dateStr;
     if (!hasAutoTodo('daily_mark', dateStr)) {
         addAutoTodo('打卡多邻国');
         todos.push({ text: 'daily_mark', createdAt: now.toISOString(), completed: false, autoDate: dateStr, hidden: true });
-    }
-
-    if (day === 4) {
-        if (timeNum >= 720 && !hasAutoTodo('复习编译原理', dateStr)) {
-            addAutoTodo('复习编译原理');
-            addAutoTodo('抄编译原理');
-        }
-        if (timeNum >= 1020 && !hasAutoTodo('复习机器学习', dateStr)) {
-            addAutoTodo('复习机器学习');
-            addAutoTodo('抄机器学习');
-        }
     }
 
     moveIncompleteTodos();
